@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f4f6fb" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="学习计划" />
+<meta name="format-detection" content="telephone=no" />
+<title>学习计划</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --ink: #14161d;
+    --ink-2: #5b6070;
+    --ink-3: #8d93a5;
+    --line: #e9ecf4;
+    --accent: #5b6cff;
+    --accent-2: #9b5cf6;
+    --shadow: 0 1px 2px rgba(20, 22, 29, .04), 0 10px 26px -16px rgba(20, 22, 29, .22);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(120% 55% at 50% -8%, #e6e9ff 0%, rgba(230, 233, 255, 0) 62%),
+      radial-gradient(90% 45% at 105% 2%, #f4e8ff 0%, rgba(244, 232, 255, 0) 58%),
+      var(--bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    min-height: 100dvh;
+    font-variant-numeric: tabular-nums;
+  }
+  .app {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: calc(16px + env(safe-area-inset-top)) 18px calc(34px + env(safe-area-inset-bottom));
+  }
+
+  /* ── Hero ─────────────────────────────────────── */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 26px;
+    padding: 20px 20px 18px;
+    color: #fff;
+    background: linear-gradient(148deg, #1c1f2e 0%, #262046 52%, #3a2a6e 100%);
+    box-shadow: 0 22px 44px -26px rgba(40, 32, 88, .75);
+  }
+  .hero::before, .hero::after {
+    content: "";
+    position: absolute; border-radius: 50%; pointer-events: none;
+  }
+  .hero::before {
+    width: 190px; height: 190px; right: -60px; top: -80px;
+    background: radial-gradient(circle, rgba(139, 122, 255, .55), rgba(139, 122, 255, 0) 70%);
+  }
+  .hero::after {
+    width: 150px; height: 150px; left: -50px; bottom: -90px;
+    background: radial-gradient(circle, rgba(94, 178, 255, .38), rgba(94, 178, 255, 0) 70%);
+  }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; position: relative; }
+  .date { margin: 0 0 6px; font-size: 13px; letter-spacing: .04em; color: rgba(255, 255, 255, .62); }
+  .hero h1 { margin: 0; font-size: 21px; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; }
+  .hero h1 em { font-style: normal; background: linear-gradient(90deg, #a8b4ff, #d3b7ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  .ring { width: 84px; height: 84px; position: relative; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .track { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 8; }
+  .ring .bar {
+    fill: none; stroke: url(#ringGrad); stroke-width: 8; stroke-linecap: round;
+    stroke-dasharray: 263.9; stroke-dashoffset: 263.9;
+    transition: stroke-dashoffset .55s cubic-bezier(.4, 0, .2, 1);
+  }
+  .ring-txt {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 19px; font-weight: 700; letter-spacing: -.02em;
+  }
+  .ring-txt small { font-size: 11px; font-weight: 600; opacity: .7; margin-left: 1px; }
+
+  .hero-foot {
+    position: relative;
+    margin-top: 16px; padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, .1);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 13px; color: rgba(255, 255, 255, .72);
+  }
+  .hero-foot b { color: #fff; font-weight: 600; }
+
+  /* ── Section ──────────────────────────────────── */
+  .sec { margin-top: 26px; }
+  .sec-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 0 4px 10px;
+  }
+  .sec-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+  .sec-head span { font-size: 12.5px; color: var(--ink-3); }
+
+  /* ── Week row ─────────────────────────────────── */
+  .row {
+    position: relative;
+    display: flex; align-items: center; gap: 13px;
+    width: 100%; margin: 0 0 9px; padding: 15px 15px 15px 16px;
+    font: inherit; color: inherit; text-align: left;
+    background: var(--card);
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 17px;
+    box-shadow: var(--shadow);
+    cursor: pointer; overflow: hidden;
+    transition: transform .13s ease, background .2s ease, box-shadow .2s ease;
+  }
+  .row:active { transform: scale(.977); }
+  .row.today {
+    background: linear-gradient(140deg, #f1f3ff, #f8efff);
+    border-color: #dcdcff;
+    box-shadow: 0 2px 4px rgba(91, 108, 255, .06), 0 14px 30px -20px rgba(91, 108, 255, .7);
+  }
+  .row.today::before {
+    content: "";
+    position: absolute; left: 0; top: 14px; bottom: 14px; width: 3.5px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  }
+  .row.done { background: linear-gradient(180deg, #fbfbff, #f6f6fc); box-shadow: 0 1px 2px rgba(20, 22, 29, .03); }
+  .row.done.today { background: linear-gradient(140deg, #eef7f2, #f2f4ff); border-color: #d6eee2; }
+
+  .day { flex: none; width: 52px; }
+  .day b { display: block; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .day i { display: block; margin-top: 2px; font-style: normal; font-size: 11.5px; color: var(--ink-3); }
+  .row.today .day b { color: #4b3fd6; }
+
+  .task {
+    flex: 1; min-width: 0;
+    font-size: 16px; font-weight: 600; letter-spacing: -.01em;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .row.done .task { color: var(--ink-3); text-decoration: line-through; text-decoration-color: #c9cddb; text-decoration-thickness: 1.5px; }
+  .row.past:not(.done) .task { color: var(--ink-2); }
+  .row.past:not(.done) .miss {
+    flex: none; font-size: 11px; font-weight: 600; color: #b06a52;
+    background: #fdf0ea; padding: 2px 7px; border-radius: 6px;
+    text-decoration: none;
+  }
+  .pill {
+    flex: none; font-size: 10.5px; font-weight: 700; letter-spacing: .02em;
+    color: #fff; padding: 2px 6px; border-radius: 6px;
+    background: linear-gradient(120deg, var(--accent), var(--accent-2));
+  }
+
+  .box {
+    flex: none; width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid #d9dde9;
+    display: grid; place-items: center;
+    transition: border-color .2s ease, background .2s ease, transform .2s ease;
+  }
+  .box svg {
+    width: 13px; height: 13px; fill: none; stroke: #fff;
+    stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round;
+    opacity: 0; transform: scale(.5);
+    transition: opacity .18s ease, transform .22s cubic-bezier(.34, 1.56, .64, 1);
+  }
+  .row.done .box,
+  .p-item.done .box {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    animation: pop .34s cubic-bezier(.34, 1.56, .64, 1);
+  }
+  .row.done .box svg,
+  .p-item.done .box svg { opacity: 1; transform: scale(1); }
+  @keyframes pop { 0% { transform: scale(.82); } 60% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+  /* ── Periodic ─────────────────────────────────── */
+  .p-item {
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; margin: 0 0 9px; padding: 14px 15px;
+    font: inherit; color: inherit; text-align: left;
+    background: var(--card);
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 17px; box-shadow: var(--shadow); cursor: pointer;
+    transition: transform .13s ease, background .2s ease;
+  }
+  .p-item:active { transform: scale(.977); }
+  .p-item.done { background: linear-gradient(180deg, #fbfbff, #f6f6fc); box-shadow: 0 1px 2px rgba(20, 22, 29, .03); }
+  .icon { flex: none; width: 26px; text-align: center; font-size: 16px; line-height: 1; }
+  .p-body { flex: 1; min-width: 0; }
+  .p-label { display: block; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+  .p-item.done .p-label { color: var(--ink-3); text-decoration: line-through; text-decoration-color: #c9cddb; }
+  .p-sub { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-3); }
+  .p-sub.warn { color: #e8590c; font-weight: 600; }
+  .p-sub.ok { color: #12b886; }
+
+  .foot { margin-top: 30px; text-align: center; font-size: 12.5px; color: var(--ink-3); line-height: 1.9; }
+  .ghost {
+    margin-top: 4px; padding: 8px 16px;
+    font: inherit; font-size: 12.5px; color: var(--ink-2);
+    background: rgba(255, 255, 255, .7);
+    border: 1px solid var(--line); border-radius: 999px;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .ghost:active { transform: scale(.97); }
+
+  .toast {
+    position: fixed; left: 50%; z-index: 20;
+    bottom: calc(26px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 16px);
+    padding: 12px 20px; border-radius: 15px;
+    font-size: 14px; font-weight: 500; color: #fff;
+    background: rgba(24, 27, 40, .94);
+    box-shadow: 0 12px 30px -14px rgba(20, 22, 29, .6);
+    opacity: 0; pointer-events: none;
+    transition: opacity .26s ease, transform .26s ease;
+    backdrop-filter: blur(8px);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <p class="date" id="dateLine">——</p>
+        <h1 id="headline">今天：—</h1>
+      </div>
+      <div class="ring">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8ea0ff" />
+              <stop offset="1" stop-color="#c9a2ff" />
+            </linearGradient>
+          </defs>
+          <circle class="track" cx="50" cy="50" r="42" />
+          <circle class="bar" id="ringBar" cx="50" cy="50" r="42" />
+        </svg>
+        <div class="ring-txt"><span id="ringPct">0</span><small>%</small></div>
+      </div>
+    </div>
+    <div class="hero-foot">
+      <span>本周 <b id="weekTxt">0 / 7</b></span>
+      <span id="streakTxt"></span>
+    </div>
+  </div>
+
+  <section class="sec">
+    <div class="sec-head">
+      <h2>本周清单</h2>
+      <span id="weekRange">——</span>
+    </div>
+    <div id="weekList"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head">
+      <h2>周期任务</h2>
+      <span>按节奏自动出现</span>
+    </div>
+    <div id="periodicList"></div>
+  </section>
+
+  <div class="foot">
+    勾选自动保存，换周自动翻页<br />
+    <button class="ghost" id="resetBtn">重置本周</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "studyplan.v2";
+
+  /* 周一到周日固定课表：1–7 对应周一至周日 */
+  var WEEK_PLAN = [
+    { wd: 1, name: "Web" },
+    { wd: 2, name: "Java" },
+    { wd: 3, name: "概率论" },
+    { wd: 4, name: "大物" },
+    { wd: 5, name: "Java" },
+    { wd: 6, name: "概率论" },
+    { wd: 0, name: "大物" }
+  ];
+
+  var DAY_NAME = { 0: "周日", 1: "周一", 2: "周二", 3: "周三", 4: "周四", 5: "周五", 6: "周六" };
+
+  var PERIODIC = [
+    { id: "p1", name: "英语", cycle: 1, badge: "每日" },
+    { id: "p2", name: "强化学习", cycle: 2, badge: "每 2 天" },
+    { id: "p3", name: "LoRA", cycle: 2, badge: "每 2 天" },
+    { id: "p4", name: "机器学习原理", cycle: 2, badge: "每 2 天" }
+  ];
+
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function fmt(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function md(d) { return pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function daysBetween(a, b) {
+    var pa = a.split("-").map(Number), pb = b.split("-").map(Number);
+    return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
+  }
+  function mondayOf(d) {
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var wd = x.getDay();
+    x.setDate(x.getDate() + (wd === 0 ? -6 : 1 - wd));
+    return x;
+  }
+
+  var today = fmt(new Date());
+  var weekStart = mondayOf(new Date());
+
+  /* 本周 7 天：周一 → 周日，自上而下 */
+  var WEEK = [];
+  for (var i = 0; i < 7; i++) {
+    var d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
+    var plan = WEEK_PLAN[i];
+    WEEK.push({
+      date: fmt(d),
+      name: plan.name,
+      label: DAY_NAME[plan.wd],
+      md: md(d),
+      isToday: fmt(d) === today,
+      isPast: fmt(d) < today
+    });
+  }
+
+  var st = load();
+
+  function load() {
+    var raw = {};
+    try { raw = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { raw = {}; }
+    var s = {
+      checks: (raw.checks && typeof raw.checks === "object") ? raw.checks : {},
+      periodic: (raw.periodic && typeof raw.periodic === "object") ? raw.periodic : {}
+    };
+    var keys = Object.keys(s.checks);
+    if (keys.length > 120) {
+      keys.sort();
+      keys.slice(0, keys.length - 120).forEach(function (k) { delete s.checks[k]; });
+    }
+    return s;
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* 隐私模式忽略 */ }
+  }
+
+  function periodicState(p) {
+    var last = st.periodic[p.id];
+    if (last === today) {
+      return { done: true, due: true, text: p.cycle === 1 ? "今天已完成" : "今天已完成 · 后天再来", cls: "ok" };
+    }
+    if (!last) {
+      return { done: false, due: true, text: "今天开始第一轮", cls: "warn" };
+    }
+    var diff = daysBetween(last, today);
+    if (diff >= p.cycle) {
+      var late = diff - p.cycle;
+      return { done: false, due: true, text: late > 0 ? "已拖 " + late + " 天，今天补上" : "今天到期", cls: "warn" };
+    }
+    var wait = p.cycle - diff;
+    return { done: false, due: false, text: wait === 1 ? "明天再来" : (wait + " 天后"), cls: "" };
+  }
+
+  function computeStreak() {
+    var cur = new Date();
+    if (!st.checks[fmt(cur)]) { cur.setDate(cur.getDate() - 1); }
+    var n = 0;
+    while (st.checks[fmt(cur)]) {
+      n++;
+      cur.setDate(cur.getDate() - 1);
+    }
+    return n;
+  }
+
+  function boxHTML() {
+    return '<span class="box"><svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5" /></svg></span>';
+  }
+
+  function render() {
+    var now = new Date();
+    document.getElementById("dateLine").textContent =
+      (now.getMonth() + 1) + "月" + now.getDate() + "日 · " + DAY_NAME[now.getDay()];
+
+    var todayItem = null;
+    WEEK.forEach(function (x) { if (x.isToday) { todayItem = x; } });
+    var todayName = todayItem ? todayItem.name : "—";
+    var todayDone = todayItem ? !!st.checks[todayItem.date] : false;
+
+    var weekDone = WEEK.filter(function (x) { return !!st.checks[x.date]; }).length;
+    var pct = Math.round((weekDone / 7) * 100);
+    document.getElementById("ringBar").style.strokeDashoffset = String(263.9 * (1 - pct / 100));
+    document.getElementById("ringPct").textContent = String(pct);
+    document.getElementById("weekTxt").textContent = weekDone + " / 7";
+
+    var h = document.getElementById("headline");
+    if (todayDone) {
+      h.innerHTML = "今天的 <em>" + todayName + "</em> 已完成";
+    } else {
+      h.innerHTML = "今天：<em>" + todayName + "</em>";
+    }
+
+    var streak = computeStreak();
+    document.getElementById("streakTxt").innerHTML =
+      streak > 0 ? "🔥 连续 " + streak + " 天" : "从今天开始记录";
+
+    document.getElementById("weekRange").textContent =
+      WEEK[0].md.replace("-", ".") + " – " + WEEK[6].md.replace("-", ".");
+
+    document.getElementById("weekList").innerHTML = WEEK.map(function (x) {
+      var done = !!st.checks[x.date];
+      var cls = "row" + (x.isToday ? " today" : "") + (x.isPast ? " past" : "") + (done ? " done" : "");
+      var extras = (x.isToday ? '<span class="pill">今天</span>' : "") +
+                   ((x.isPast && !done) ? '<span class="miss">缺卡</span>' : "");
+      return (
+        '<button class="' + cls + '" type="button" data-date="' + x.date + '">' +
+          '<span class="day"><b>' + x.label + '</b><i>' + x.md + "</i></span>" +
+          '<span class="task">' + x.name + extras + "</span>" +
+          boxHTML() +
+        "</button>"
+      );
+    }).join("");
+
+    document.getElementById("periodicList").innerHTML = PERIODIC.map(function (p) {
+      var s = periodicState(p);
+      var icon = s.done ? "✅" : (p.cycle === 1 ? "🔤" : "🧠");
+      return (
+        '<button class="p-item' + (s.done ? " done" : "") + '" type="button" data-id="' + p.id + '">' +
+          '<span class="icon">' + icon + "</span>" +
+          '<span class="p-body"><span class="p-label">' + p.name +
+            '<span class="pill" style="background:#f3efff;color:#7a5cf0;margin-left:7px">' + p.badge + "</span></span>" +
+            '<span class="p-sub ' + s.cls + '">' + s.text + "</span></span>" +
+          boxHTML() +
+        "</button>"
+      );
+    }).join("");
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2000);
+  }
+
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest) { return; }
+
+    var row = e.target.closest(".row");
+    if (row) {
+      var date = row.getAttribute("data-date");
+      if (st.checks[date]) { delete st.checks[date]; }
+      else {
+        st.checks[date] = 1;
+        if (date === today) { toast("今天的任务完成 ✅"); }
+      }
+      save(); render();
+      return;
+    }
+
+    var pi = e.target.closest(".p-item");
+    if (pi) {
+      var id = pi.getAttribute("data-id");
+      var p = null;
+      PERIODIC.forEach(function (x) { if (x.id === id) { p = x; } });
+      if (!p) { return; }
+      if (st.periodic[id] === today) { delete st.periodic[id]; }
+      else {
+        st.periodic[id] = today;
+        toast(p.name + (p.cycle === 1 ? " 打卡完成" : " 打卡完成，后天再来"));
+      }
+      save(); render();
+    }
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    if (!window.confirm("清空本周的勾选记录？（周期打卡也会重置）")) { return; }
+    WEEK.forEach(function (x) { delete st.checks[x.date]; });
+    st.periodic = {};
+    save(); render();
+    toast("已重置本周");
+  });
+
+  render();
+
+  setInterval(function () {
+    if (fmt(new Date()) !== today) { window.location.reload(); }
+  }, 60000);
+})();
+</script>
+</body>
+</html>
