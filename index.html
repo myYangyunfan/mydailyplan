@@ -172,12 +172,48 @@
     font-weight: 600;
     white-space: nowrap;
   }
-  .remain {
-    margin: 8px 0 0;
+  .hero-tasks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+    min-width: 0;
+  }
+  .hero-task {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--today-line);
+    background: var(--card);
+    text-align: left;
+    color: inherit;
+    white-space: normal;
     font-size: 16px;
     font-weight: 600;
-    line-height: 1.45;
-    overflow-wrap: anywhere;
+    line-height: 1.4;
+    touch-action: manipulation;
+  }
+  .hero-task:active { background: var(--press); }
+  .hero-task .mini { margin-top: 2px; }
+  .hero-task.done {
+    background: var(--accent-soft);
+    border-color: var(--done-line);
+    color: var(--accent);
+  }
+  .hero-task.done .mini {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .hero-task.done .mini svg { opacity: 1; }
+  .hero-task-label {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: break-word;
   }
   .meta, .late {
     margin: 6px 0 0;
@@ -1172,10 +1208,14 @@
   function todayItems() {
     var course = todayCourse();
     var items = [
-      { done: !!st.checks[today], label: course.name }
+      { kind: "course", done: !!st.checks[today], label: course.name, date: today }
     ];
     var rs = researchStatus();
-    if (rs.due || rs.done) items.push({ done: rs.done, label: "科研" });
+    if (rs.due || rs.done) items.push({ kind: "research", done: rs.done, label: "科研" });
+    SCHEDULE.forEach(function (item) {
+      if (!scheduleOnDay(item)) return;
+      items.push({ kind: "schedule", done: scheduleDone(item), label: item.text, id: item.id });
+    });
     return items;
   }
 
@@ -1183,13 +1223,6 @@
     var items = todayItems();
     for (var i = 0; i < items.length; i++) if (!items[i].done) return false;
     return true;
-  }
-
-  function remainText(items) {
-    var left = [];
-    items.forEach(function (it) { if (!it.done) left.push(it.label); });
-    if (!left.length) return "今天这些都勾完了";
-    return "还剩" + left.join("、");
   }
 
   function countDone(items) {
@@ -1351,6 +1384,36 @@
     return span;
   }
 
+  function renderHeroTasks(items) {
+    var list = el("div", { class: "hero-tasks", role: "group", "aria-label": "今天要做" });
+    items.forEach(function (it) {
+      var attrs = {
+        type: "button",
+        class: "hero-task" + (it.done ? " done" : ""),
+        "aria-pressed": it.done ? "true" : "false"
+      };
+      if (it.kind === "course") {
+        attrs["data-act"] = "course";
+        attrs["data-date"] = it.date;
+        attrs["data-focus"] = "hero-course";
+      } else if (it.kind === "research") {
+        attrs["data-act"] = "research";
+        attrs["data-focus"] = "hero-research";
+      } else {
+        attrs["data-act"] = "schedule";
+        attrs["data-id"] = it.id;
+        attrs["data-focus"] = "hero-" + it.id;
+      }
+      var btn = el("button", attrs, miniBox());
+      var label = el("span", { class: "hero-task-label" });
+      if (it.kind === "schedule") appendKept(label, it.label);
+      else label.textContent = it.label;
+      btn.appendChild(label);
+      list.appendChild(btn);
+    });
+    return list;
+  }
+
   function renderHero() {
     var course = todayCourse();
     var items = todayItems();
@@ -1374,7 +1437,7 @@
     meter.appendChild(bar);
     meter.appendChild(el("b", { text: "今日 " + doneN + "/" + items.length }));
     hero.appendChild(meter);
-    hero.appendChild(el("p", { class: "remain", text: remainText(items) }));
+    hero.appendChild(renderHeroTasks(items));
     hero.appendChild(el("p", {
       class: "meta",
       text: "本周专业课 " + weekDone + "/7 · " + (streak > 0 ? "连续 " + streak + " 天" : "连续还没开始")
