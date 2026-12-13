@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="学习计划" />
 <meta name="format-detection" content="telephone=no" />
-<meta name="description" content="每天的六级、专业课、科研和作业打卡。记录只留在这台设备上。" />
+<meta name="description" content="每天的专业课和科研打卡。记录只留在这台设备上。" />
 <title>学习计划</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
@@ -873,10 +873,7 @@
 
   function todayItems() {
     var course = todayCourse();
-    var cet = st.cet[today] || {};
     var items = [
-      { done: !!cet.q, label: "六级练习" },
-      { done: !!cet.e, label: "作文技巧" },
       { done: !!st.checks[today], label: course.name }
     ];
     var rs = researchStatus();
@@ -975,7 +972,6 @@
     var p = st.legacy && st.legacy.periodic;
     if (!p) return "";
     var bits = ["专业课勾选都还在。"];
-    if (p.p1) bits.push("原来的英语打卡已并进六级练习。");
     var dates = [p.p2, p.p3, p.p4].map(asDate).filter(function (d) { return d && d <= today; }).sort();
     if (p.p2 || p.p3 || p.p4) {
       if (dates.length) bits.push("科研收成一条，每 2 天一次，从 " + humanDate(dates[dates.length - 1]) + " 接着算。");
@@ -1026,7 +1022,6 @@
     var all = doneN === items.length;
     var streak = computeStreak();
     var weekDone = WEEK.filter(function (d) { return !!st.checks[d.date]; }).length;
-    var late = taskStats(st.tasks).late;
     var hero = el("header", { class: all ? "hero ok" : "hero" });
     hero.appendChild(el("p", { class: "brand", text: "学习计划" }));
     hero.appendChild(el("p", { class: "date", text: humanDate(today) + " · " + DAY_NAME[new Date().getDay()] }));
@@ -1048,7 +1043,6 @@
       class: "meta",
       text: "本周专业课 " + weekDone + "/7 · " + (streak > 0 ? "连续 " + streak + " 天" : "连续还没开始")
     }));
-    if (late > 0) hero.appendChild(el("p", { class: "late", text: "有 " + late + " 项过了日期" }));
     return hero;
   }
 
@@ -1127,7 +1121,7 @@
     var doneToday = !!st.checks[today];
     var card = el("section", { class: doneToday ? "card ok" : "card todo", "aria-labelledby": "h-course" });
     var head = el("div", { class: "sec-head" });
-    head.appendChild(el("h2", { id: "h-course", text: "二、专业课" }));
+    head.appendChild(el("h2", { id: "h-course", text: "一、专业课" }));
     head.appendChild(el("span", { class: "count", text: doneToday ? "已完成" : "未完成" }));
     card.appendChild(head);
     var range = WEEK[0].md.replace("-", ".") + "–" + WEEK[6].md.replace("-", ".");
@@ -1164,7 +1158,7 @@
     var cls = "card" + (rs.done ? " ok" : (rs.due ? " todo" : ""));
     var card = el("section", { class: cls, "aria-labelledby": "h-research" });
     var head = el("div", { class: "sec-head" });
-    head.appendChild(el("h2", { id: "h-research", text: "三、科研" }));
+    head.appendChild(el("h2", { id: "h-research", text: "二、科研" }));
     head.appendChild(el("span", { class: "count", text: rs.badge }));
     card.appendChild(head);
     card.appendChild(el("p", { class: "sec-note", text: "每 2 天推进一次" }));
@@ -1367,10 +1361,9 @@
     clear(app);
     app.appendChild(renderHero());
     if (!st.noticeDismissed && legacyHasPeriodic(st.legacy)) app.appendChild(renderNotice());
-    app.appendChild(renderCet());
+    /* 六级和作业先不展示。cet、tasks 仍随 studyplan.v2 读写，不清已存记录，方便以后恢复。 */
     app.appendChild(renderCourses());
     app.appendChild(renderResearch());
-    app.appendChild(renderTasks());
     app.appendChild(renderFoot());
     window.scrollTo(0, y);
     if (want) {
@@ -1554,10 +1547,9 @@
   }
 
   function resetWeek() {
-    if (!window.confirm("重置本周打卡？\n本周的专业课和六级勾选会清掉。科研和作业会留下。")) return;
+    if (!window.confirm("重置本周打卡？\n本周的专业课勾选会清掉。科研会留下。")) return;
     WEEK.forEach(function (d) {
       delete st.checks[d.date];
-      delete st.cet[d.date];
     });
     save();
     render();
@@ -1565,8 +1557,11 @@
   }
 
   function resetAll() {
-    if (!window.confirm("清除这台设备上的全部记录？\n专业课、六级、科研和作业都会清掉，无法恢复。")) return;
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    if (!window.confirm("清除这台设备上的全部记录？\n专业课和科研都会清掉，无法恢复。")) return;
+    st.checks = {};
+    st.research = { last: "", history: [], notes: {}, draft: "" };
+    ui.drafts["research-note"] = "";
+    save();
     window.location.reload();
   }
 
