@@ -1824,9 +1824,9 @@
     app.appendChild(renderHero());
     if (!st.noticeDismissed && legacyHasPeriodic(st.legacy)) app.appendChild(renderNotice());
     /* 六级和作业先不展示。cet、tasks 仍随 studyplan.v2 读写，不清已存记录，方便以后恢复。 */
+    app.appendChild(renderSchedule());
     app.appendChild(renderCourses());
     app.appendChild(renderResearch());
-    app.appendChild(renderSchedule());
     app.appendChild(renderFoot());
     window.scrollTo(0, y);
     if (want) {
