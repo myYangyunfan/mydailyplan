@@ -612,9 +612,16 @@
   }
   .agenda { margin-top: 2px; }
   .plan {
+    display: block;
+    width: 100%;
     min-width: 0;
     padding: 11px 2px 12px;
+    text-align: left;
+    color: inherit;
+    white-space: normal;
+    touch-action: manipulation;
   }
+  .plan:active { background: var(--press); }
   .plan + .plan { border-top: 1px solid var(--line); }
   .plan.cont { padding-top: 8px; }
   .plan.exam {
@@ -628,6 +635,23 @@
     border: 1px solid var(--today-line);
     border-radius: 14px;
   }
+  .plan.done {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .plan.today.done {
+    background: var(--accent-soft);
+    border-color: var(--done-line);
+    color: var(--accent);
+  }
+  .plan.done .mini {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .plan.done .mini svg { opacity: 1; }
+  .plan.done .plan-date,
+  .plan.done .plan-text,
+  .plan.today.done .plan-date { color: var(--accent); }
   .plan-when {
     display: flex;
     flex-wrap: wrap;
@@ -645,6 +669,7 @@
   .keep { white-space: nowrap; }
   .plan.today .plan-date { color: var(--today); }
   .plan-text {
+    display: block;
     margin: 3px 0 0;
     max-width: 100%;
     font-size: 16px;
@@ -713,6 +738,7 @@
      tasks: [{ id, group, title, due, done, created }]
             group 为 java | web | project
      paths: { subjectId: { stepId: 1 } }         专业课复习步骤，不按天清
+     schedule: { itemId: 1 }                     论文与考试，不按天清
      legacy.periodic                             旧周期打卡原样保留
      noticeDismissed                             迁移说明是否已读
   */
@@ -781,24 +807,24 @@
   /* 2026-12 论文与考试。show / text 按原表逐字保留。 */
   var SCHEDULE_RULE = "哪天复习顶掉了论文时间，把那一次顺延到下一个空档，不要挤进 12-25、12-28、12-29、12-30。";
   var SCHEDULE = [
-    { show: "2026-12-14", from: "2026-12-14", to: "2026-12-14", text: "扫读 Conformer，20–30 分钟，只看摘要、图和结论，写三句话笔记" },
-    { show: "2026-12-15", from: "2026-12-15", to: "2026-12-15", text: "扫读 Whisper，同上" },
-    { show: "2026-12-16", from: "2026-12-16", to: "2026-12-16", text: "扫读 wav2vec 2.0，同上" },
-    { show: "2026-12-17", from: "2026-12-17", to: "2026-12-17", text: "扫读 HuBERT，同上" },
-    { show: "2026-12-18", from: "2026-12-18", to: "2026-12-18", text: "扫读 Connecting Speech Encoder and Large Language Model for ASR，同上" },
-    { show: "2026-12-19 周六", from: "2026-12-19", to: "2026-12-19", text: "精读 Conformer，60–90 分钟" },
-    { show: "2026-12-20 周日", from: "2026-12-20", to: "2026-12-20", text: "精读 Whisper 正文，附录跳过，60–90 分钟" },
-    { show: "2026-12-21 至 2026-12-25", from: "2026-12-21", to: "2026-12-25", text: "不安排论文，留给大物复习。12-25 是大物前一天" },
-    { show: "2026-12-26", from: "2026-12-26", to: "2026-12-26", exam: true, text: "10:00~12:00 大学物理B，博学A-111" },
-    { show: "2026-12-26", from: "2026-12-26", to: "2026-12-26", text: "大物考试，论文停" },
-    { show: "2026-12-27 周日", from: "2026-12-27", to: "2026-12-27", text: "精读 wav2vec 2.0，60–90 分钟。夹在大物和 Java 之间，只读这一篇" },
-    { show: "2026-12-28", from: "2026-12-28", to: "2026-12-28", text: "Java 前一天，论文停" },
-    { show: "2026-12-29", from: "2026-12-29", to: "2026-12-29", exam: true, text: "12:30~14:30 Java面向对象程序设计，绿3-102" },
-    { show: "2026-12-29", from: "2026-12-29", to: "2026-12-29", text: "Java 考试，论文停" },
-    { show: "2026-12-30", from: "2026-12-30", to: "2026-12-30", exam: true, text: "10:00~12:00 概率论与数理统计，博学B-308" },
-    { show: "2026-12-30", from: "2026-12-30", to: "2026-12-30", exam: true, text: "18:30~20:30 Web前端开发技术基础，绿3-102" },
-    { show: "2026-12-30", from: "2026-12-30", to: "2026-12-30", text: "概率论和 Web 两场考试，论文停" },
-    { show: "2026-12-31", from: "2026-12-31", to: "2026-12-31", text: "上午精读 HuBERT，晚上精读连接器那篇，再用半小时把 5 篇笔记串起来" }
+    { id: "skim-conformer", show: "2026-12-14", from: "2026-12-14", to: "2026-12-14", text: "扫读 Conformer，20–30 分钟，只看摘要、图和结论，写三句话笔记" },
+    { id: "skim-whisper", show: "2026-12-15", from: "2026-12-15", to: "2026-12-15", text: "扫读 Whisper，同上" },
+    { id: "skim-wav2vec", show: "2026-12-16", from: "2026-12-16", to: "2026-12-16", text: "扫读 wav2vec 2.0，同上" },
+    { id: "skim-hubert", show: "2026-12-17", from: "2026-12-17", to: "2026-12-17", text: "扫读 HuBERT，同上" },
+    { id: "skim-bridge", show: "2026-12-18", from: "2026-12-18", to: "2026-12-18", text: "扫读 Connecting Speech Encoder and Large Language Model for ASR，同上" },
+    { id: "read-conformer", show: "2026-12-19 周六", from: "2026-12-19", to: "2026-12-19", text: "精读 Conformer，60–90 分钟" },
+    { id: "read-whisper", show: "2026-12-20 周日", from: "2026-12-20", to: "2026-12-20", text: "精读 Whisper 正文，附录跳过，60–90 分钟" },
+    { id: "pause-physics-week", show: "2026-12-21 至 2026-12-25", from: "2026-12-21", to: "2026-12-25", text: "不安排论文，留给大物复习。12-25 是大物前一天" },
+    { id: "exam-physics", show: "2026-12-26", from: "2026-12-26", to: "2026-12-26", exam: true, text: "10:00~12:00 大学物理B，博学A-111" },
+    { id: "pause-physics", show: "2026-12-26", from: "2026-12-26", to: "2026-12-26", text: "大物考试，论文停" },
+    { id: "read-wav2vec", show: "2026-12-27 周日", from: "2026-12-27", to: "2026-12-27", text: "精读 wav2vec 2.0，60–90 分钟。夹在大物和 Java 之间，只读这一篇" },
+    { id: "pause-java-eve", show: "2026-12-28", from: "2026-12-28", to: "2026-12-28", text: "Java 前一天，论文停" },
+    { id: "exam-java", show: "2026-12-29", from: "2026-12-29", to: "2026-12-29", exam: true, text: "12:30~14:30 Java面向对象程序设计，绿3-102" },
+    { id: "pause-java", show: "2026-12-29", from: "2026-12-29", to: "2026-12-29", text: "Java 考试，论文停" },
+    { id: "exam-prob", show: "2026-12-30", from: "2026-12-30", to: "2026-12-30", exam: true, text: "10:00~12:00 概率论与数理统计，博学B-308" },
+    { id: "exam-web", show: "2026-12-30", from: "2026-12-30", to: "2026-12-30", exam: true, text: "18:30~20:30 Web前端开发技术基础，绿3-102" },
+    { id: "pause-finals", show: "2026-12-30", from: "2026-12-30", to: "2026-12-30", text: "概率论和 Web 两场考试，论文停" },
+    { id: "read-close", show: "2026-12-31", from: "2026-12-31", to: "2026-12-31", text: "上午精读 HuBERT，晚上精读连接器那篇，再用半小时把 5 篇笔记串起来" }
   ];
 
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
@@ -869,6 +895,7 @@
       research: { last: "", history: [], notes: {}, draft: "" },
       tasks: [],
       paths: {},
+      schedule: {},
       legacy: null,
       noticeDismissed: true
     };
@@ -1013,6 +1040,20 @@
     return out;
   }
 
+  function normSchedule(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object") return out;
+    SCHEDULE.forEach(function (item) {
+      if (raw[item.id]) out[item.id] = 1;
+    });
+    return out;
+  }
+
+  function findSchedule(id) {
+    for (var i = 0; i < SCHEDULE.length; i++) if (SCHEDULE[i].id === id) return SCHEDULE[i];
+    return null;
+  }
+
   function legacyHasPeriodic(legacy) {
     var p = legacy && legacy.periodic;
     if (!p || typeof p !== "object") return false;
@@ -1027,6 +1068,7 @@
       research: state.research,
       tasks: state.tasks,
       paths: state.paths || {},
+      schedule: state.schedule || {},
       noticeDismissed: !!state.noticeDismissed
     };
     if (state.legacy && Object.keys(state.legacy).length) o.legacy = state.legacy;
@@ -1059,6 +1101,7 @@
       research: normResearch(raw.research),
       tasks: normTasks(raw.tasks, legacy),
       paths: normPaths(raw.paths),
+      schedule: normSchedule(raw.schedule),
       legacy: Object.keys(legacy).length ? legacy : null,
       noticeDismissed: typeof raw.noticeDismissed === "boolean" ? raw.noticeDismissed : true
     };
@@ -1550,35 +1593,55 @@
     if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
   }
 
+  function scheduleDone(item) {
+    return !!(st.schedule && st.schedule[item.id]);
+  }
+
   function renderSchedule() {
     var hasToday = false;
-    SCHEDULE.forEach(function (item) { if (scheduleOnDay(item)) hasToday = true; });
-    var card = el("section", {
-      class: hasToday ? "card todo" : "card",
-      "aria-labelledby": "h-schedule"
+    var doneN = 0;
+    SCHEDULE.forEach(function (item) {
+      if (scheduleOnDay(item)) hasToday = true;
+      if (scheduleDone(item)) doneN++;
     });
+    var allDone = doneN === SCHEDULE.length;
+    var cardClass = "card";
+    if (allDone) cardClass += " ok";
+    else if (hasToday) cardClass += " todo";
+    var card = el("section", { class: cardClass, "aria-labelledby": "h-schedule" });
     var head = el("div", { class: "sec-head" });
     head.appendChild(el("h2", { id: "h-schedule", text: "三、论文与考试" }));
-    if (hasToday) head.appendChild(el("span", { class: "count", text: "今天" }));
+    head.appendChild(el("span", { class: "count", text: doneN + "/" + SCHEDULE.length }));
     card.appendChild(head);
     var note = el("p", { class: "sec-note" });
     appendKept(note, SCHEDULE_RULE);
     card.appendChild(note);
+    card.appendChild(el("p", { class: "weekstat", text: "点一下记下，再点取消" }));
     var list = el("div", { class: "agenda" });
     SCHEDULE.forEach(function (item, index) {
       var on = scheduleOnDay(item);
+      var done = scheduleDone(item);
       var cls = "plan";
       if (item.exam) cls += " exam";
       if (on) cls += " today";
+      if (done) cls += " done";
       if (index && SCHEDULE[index - 1].show === item.show) cls += " cont";
-      var attrs = { class: cls };
+      var attrs = {
+        type: "button",
+        class: cls,
+        "data-act": "schedule",
+        "data-id": item.id,
+        "data-focus": "schedule-" + item.id,
+        "aria-pressed": done ? "true" : "false"
+      };
       if (on) attrs["aria-current"] = "date";
-      var row = el("div", attrs);
-      var when = el("div", { class: "plan-when" });
+      var row = el("button", attrs);
+      var when = el("span", { class: "plan-when" });
+      when.appendChild(miniBox());
       when.appendChild(el("span", { class: "plan-date", text: item.show }));
       if (on) when.appendChild(el("span", { class: "pill", text: "今天" }));
       row.appendChild(when);
-      var body = el("p", { class: "plan-text" });
+      var body = el("span", { class: "plan-text" });
       appendKept(body, item.text);
       row.appendChild(body);
       list.appendChild(row);
@@ -1962,8 +2025,17 @@
     render();
   }
 
+  function toggleSchedule(id) {
+    if (!findSchedule(id)) return;
+    if (!st.schedule) st.schedule = {};
+    if (st.schedule[id]) delete st.schedule[id];
+    else st.schedule[id] = 1;
+    save();
+    render();
+  }
+
   function resetWeek() {
-    if (!window.confirm("重置本周打卡？\n本周的专业课勾选会清掉。科研和复习步骤会留下。")) return;
+    if (!window.confirm("重置本周打卡？\n本周的专业课勾选会清掉。科研、复习步骤和论文勾选会留下。")) return;
     WEEK.forEach(function (d) {
       delete st.checks[d.date];
     });
@@ -1973,9 +2045,10 @@
   }
 
   function resetAll() {
-    if (!window.confirm("清除这台设备上的全部记录？\n专业课、复习步骤和科研都会清掉，无法恢复。")) return;
+    if (!window.confirm("清除这台设备上的全部记录？\n专业课、复习步骤、论文勾选和科研都会清掉，无法恢复。")) return;
     st.checks = {};
     st.paths = {};
+    st.schedule = {};
     st.research = { last: "", history: [], notes: {}, draft: "" };
     ui.drafts["research-note"] = "";
     save();
@@ -2004,6 +2077,7 @@
     else if (act === "course") toggleCourse(t.getAttribute("data-date"));
     else if (act === "research") toggleResearch();
     else if (act === "path") togglePath(t.getAttribute("data-subject"), t.getAttribute("data-step"));
+    else if (act === "schedule") toggleSchedule(t.getAttribute("data-id"));
     else if (act === "dismiss") { st.noticeDismissed = true; save(); render(); }
     else if (act === "open-add") openAdd(t.getAttribute("data-group"));
     else if (act === "close-form") closeForm();
