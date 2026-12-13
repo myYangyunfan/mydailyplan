@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="学习计划" />
 <meta name="format-detection" content="telephone=no" />
-<meta name="description" content="每天的六级、专业课、科研和作业打卡。记录只留在这台设备上。" />
+<meta name="description" content="每天的专业课和科研打卡。记录只留在这台设备上。" />
 <title>学习计划</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
@@ -407,6 +407,113 @@
     text-align: left;
   }
 
+  .paths { margin-top: 6px; }
+  .path {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .path-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 2px 6px;
+  }
+  .path-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .path-name h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .path-head .done-count {
+    flex: none;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .path.today .done-count { color: var(--today); }
+  .path-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    padding: 2px 0 4px;
+  }
+  .path-row {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: flex-start;
+    width: max-content;
+    min-width: 100%;
+  }
+  .step-cell {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .step {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--box-line);
+    background: var(--box-bg);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  .step:active { background: var(--press); }
+  .step.done {
+    background: var(--accent-soft);
+    border-color: var(--done-line);
+    color: var(--accent);
+  }
+  .mini {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--box-line);
+    background: var(--box-bg);
+    display: grid;
+    place-items: center;
+    flex: none;
+    color: var(--tick);
+  }
+  .mini svg { width: 12px; height: 12px; display: block; opacity: 0; }
+  .step.done .mini {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .step.done .mini svg { opacity: 1; }
+  .path-arrow {
+    flex: none;
+    margin: 12px 6px 0;
+    color: var(--ink-3);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+  .loop-mark {
+    height: 14px;
+    margin-top: 2px;
+    color: var(--ink-3);
+    pointer-events: none;
+  }
+  .loop-mark svg { display: block; width: 36px; height: 14px; }
+
   .group + .group {
     margin-top: 6px;
     padding-top: 4px;
@@ -554,6 +661,7 @@
      research: { last, history, notes, draft }   一条科研，每 2 天
      tasks: [{ id, group, title, due, done, created }]
             group 为 java | web | project
+     paths: { subjectId: { stepId: 1 } }         专业课复习步骤，不按天清
      legacy.periodic                             旧周期打卡原样保留
      noticeDismissed                             迁移说明是否已读
   */
@@ -575,6 +683,48 @@
     { id: "java", name: "Java 作业" },
     { id: "web", name: "Web 作业" },
     { id: "project", name: "Web 项目" }
+  ];
+  /* 手写复习路径。loop 只是回头箭头，不是多出来的一步。 */
+  var PATHS = [
+    {
+      id: "dawu",
+      name: "大物",
+      steps: [
+        { id: "video", label: "看网课" },
+        { id: "notes", label: "回顾笔记" },
+        { id: "ppt-a", label: "看 PPT × 4" },
+        { id: "rain", label: "回顾题和雨课堂" },
+        { id: "xxt", label: "学习通" },
+        { id: "ppt-b", label: "PPT × 4" }
+      ]
+    },
+    {
+      id: "prob",
+      name: "概率论",
+      steps: [
+        { id: "drill", label: "刷题从 1 → 8 / 网课复习从 5-8" },
+        { id: "class", label: "复习再课堂" },
+        { id: "exams", label: "复习所有考试题" }
+      ]
+    },
+    {
+      id: "java",
+      name: "Java",
+      steps: [
+        { id: "video", label: "网课" },
+        { id: "ppt", label: "看 PPT / 做笔记", loop: true },
+        { id: "book", label: "看书" }
+      ]
+    },
+    {
+      id: "web",
+      name: "Web",
+      steps: [
+        { id: "practice", label: "自己练习 1 → 20" },
+        { id: "ppt", label: "PPT" },
+        { id: "terms", label: "找概念专项背", loop: true }
+      ]
+    }
   ];
 
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
@@ -644,6 +794,7 @@
       cet: {},
       research: { last: "", history: [], notes: {}, draft: "" },
       tasks: [],
+      paths: {},
       legacy: null,
       noticeDismissed: true
     };
@@ -760,6 +911,34 @@
     state.research = normResearch(state.research);
   }
 
+  function findPath(id) {
+    for (var i = 0; i < PATHS.length; i++) if (PATHS[i].id === id) return PATHS[i];
+    return null;
+  }
+
+  function findStep(subject, stepId) {
+    if (!subject) return null;
+    for (var i = 0; i < subject.steps.length; i++) {
+      if (subject.steps[i].id === stepId) return subject.steps[i];
+    }
+    return null;
+  }
+
+  function normPaths(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object") return out;
+    PATHS.forEach(function (subject) {
+      var src = raw[subject.id];
+      if (!src || typeof src !== "object") return;
+      var marks = {};
+      subject.steps.forEach(function (step) {
+        if (src[step.id]) marks[step.id] = 1;
+      });
+      if (Object.keys(marks).length) out[subject.id] = marks;
+    });
+    return out;
+  }
+
   function legacyHasPeriodic(legacy) {
     var p = legacy && legacy.periodic;
     if (!p || typeof p !== "object") return false;
@@ -773,6 +952,7 @@
       cet: state.cet,
       research: state.research,
       tasks: state.tasks,
+      paths: state.paths || {},
       noticeDismissed: !!state.noticeDismissed
     };
     if (state.legacy && Object.keys(state.legacy).length) o.legacy = state.legacy;
@@ -804,6 +984,7 @@
       cet: normCet(raw.cet),
       research: normResearch(raw.research),
       tasks: normTasks(raw.tasks, legacy),
+      paths: normPaths(raw.paths),
       legacy: Object.keys(legacy).length ? legacy : null,
       noticeDismissed: typeof raw.noticeDismissed === "boolean" ? raw.noticeDismissed : true
     };
@@ -873,10 +1054,7 @@
 
   function todayItems() {
     var course = todayCourse();
-    var cet = st.cet[today] || {};
     var items = [
-      { done: !!cet.q, label: "六级练习" },
-      { done: !!cet.e, label: "作文技巧" },
       { done: !!st.checks[today], label: course.name }
     ];
     var rs = researchStatus();
@@ -975,7 +1153,6 @@
     var p = st.legacy && st.legacy.periodic;
     if (!p) return "";
     var bits = ["专业课勾选都还在。"];
-    if (p.p1) bits.push("原来的英语打卡已并进六级练习。");
     var dates = [p.p2, p.p3, p.p4].map(asDate).filter(function (d) { return d && d <= today; }).sort();
     if (p.p2 || p.p3 || p.p4) {
       if (dates.length) bits.push("科研收成一条，每 2 天一次，从 " + humanDate(dates[dates.length - 1]) + " 接着算。");
@@ -1019,6 +1196,44 @@
     return span;
   }
 
+  function miniBox() {
+    var span = el("span", { class: "mini", "aria-hidden": "true" });
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M5 12.5 9.2 17 19 7");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "2.8");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(path);
+    span.appendChild(svg);
+    return span;
+  }
+
+  function loopMark() {
+    var span = el("span", { class: "loop-mark", "aria-hidden": "true" });
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 36 14");
+    var arc = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    arc.setAttribute("d", "M28 3.5C22 12 12 12 7 6");
+    arc.setAttribute("fill", "none");
+    arc.setAttribute("stroke", "currentColor");
+    arc.setAttribute("stroke-width", "1.4");
+    arc.setAttribute("stroke-linecap", "round");
+    var head = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    head.setAttribute("d", "M7 6 11.2 5.2M7 6l1.6 4");
+    head.setAttribute("fill", "none");
+    head.setAttribute("stroke", "currentColor");
+    head.setAttribute("stroke-width", "1.4");
+    head.setAttribute("stroke-linecap", "round");
+    svg.appendChild(arc);
+    svg.appendChild(head);
+    span.appendChild(svg);
+    return span;
+  }
+
   function renderHero() {
     var course = todayCourse();
     var items = todayItems();
@@ -1026,7 +1241,6 @@
     var all = doneN === items.length;
     var streak = computeStreak();
     var weekDone = WEEK.filter(function (d) { return !!st.checks[d.date]; }).length;
-    var late = taskStats(st.tasks).late;
     var hero = el("header", { class: all ? "hero ok" : "hero" });
     hero.appendChild(el("p", { class: "brand", text: "学习计划" }));
     hero.appendChild(el("p", { class: "date", text: humanDate(today) + " · " + DAY_NAME[new Date().getDay()] }));
@@ -1048,7 +1262,6 @@
       class: "meta",
       text: "本周专业课 " + weekDone + "/7 · " + (streak > 0 ? "连续 " + streak + " 天" : "连续还没开始")
     }));
-    if (late > 0) hero.appendChild(el("p", { class: "late", text: "有 " + late + " 项过了日期" }));
     return hero;
   }
 
@@ -1127,7 +1340,7 @@
     var doneToday = !!st.checks[today];
     var card = el("section", { class: doneToday ? "card ok" : "card todo", "aria-labelledby": "h-course" });
     var head = el("div", { class: "sec-head" });
-    head.appendChild(el("h2", { id: "h-course", text: "二、专业课" }));
+    head.appendChild(el("h2", { id: "h-course", text: "一、专业课" }));
     head.appendChild(el("span", { class: "count", text: doneToday ? "已完成" : "未完成" }));
     card.appendChild(head);
     var range = WEEK[0].md.replace("-", ".") + "–" + WEEK[6].md.replace("-", ".");
@@ -1156,7 +1369,52 @@
     if (todayRow) card.appendChild(todayRow);
     card.appendChild(el("p", { class: "weekstat", text: "本周其他几天" }));
     card.appendChild(others);
+    card.appendChild(renderPaths());
     return card;
+  }
+
+  function renderPaths() {
+    var wrap = el("div", { class: "paths" });
+    wrap.appendChild(el("p", { class: "weekstat", text: "复习路径 · 从左到右，点一下记下，再点取消" }));
+    PATHS.forEach(function (subject) { wrap.appendChild(renderPath(subject)); });
+    return wrap;
+  }
+
+  function renderPath(subject) {
+    var marks = st.paths[subject.id] || {};
+    var doneN = 0;
+    subject.steps.forEach(function (step) { if (marks[step.id]) doneN++; });
+    var isToday = todayCourse().name === subject.name;
+    var block = el("div", { class: isToday ? "path today" : "path" });
+    var head = el("div", { class: "path-head" });
+    var name = el("div", { class: "path-name" });
+    name.appendChild(el("h3", { text: subject.name }));
+    if (isToday) name.appendChild(el("span", { class: "pill", text: "今天" }));
+    head.appendChild(name);
+    head.appendChild(el("span", { class: "done-count", text: doneN + "/" + subject.steps.length }));
+    block.appendChild(head);
+    var scroller = el("div", { class: "path-scroll", "data-path": subject.id });
+    var row = el("div", { class: "path-row", role: "group", "aria-label": subject.name + "复习步骤" });
+    subject.steps.forEach(function (step, index) {
+      if (index) row.appendChild(el("span", { class: "path-arrow", "aria-hidden": "true", text: "→" }));
+      var done = !!marks[step.id];
+      var cell = el("div", { class: "step-cell" });
+      var btn = el("button", {
+        type: "button",
+        class: done ? "step done" : "step",
+        "data-act": "path",
+        "data-subject": subject.id,
+        "data-step": step.id,
+        "data-focus": "path-" + subject.id + "-" + step.id,
+        "aria-pressed": done ? "true" : "false"
+      }, miniBox(), step.label);
+      cell.appendChild(btn);
+      if (step.loop) cell.appendChild(loopMark());
+      row.appendChild(cell);
+    });
+    scroller.appendChild(row);
+    block.appendChild(scroller);
+    return block;
   }
 
   function renderResearch() {
@@ -1164,7 +1422,7 @@
     var cls = "card" + (rs.done ? " ok" : (rs.due ? " todo" : ""));
     var card = el("section", { class: cls, "aria-labelledby": "h-research" });
     var head = el("div", { class: "sec-head" });
-    head.appendChild(el("h2", { id: "h-research", text: "三、科研" }));
+    head.appendChild(el("h2", { id: "h-research", text: "二、科研" }));
     head.appendChild(el("span", { class: "count", text: rs.badge }));
     card.appendChild(head);
     card.appendChild(el("p", { class: "sec-note", text: "每 2 天推进一次" }));
@@ -1364,13 +1622,17 @@
       try { sel = active.selectionStart; } catch (err) { sel = null; }
     }
     var want = ui.focus;
+    var pathLeft = {};
+    var pathNodes = document.querySelectorAll(".path-scroll");
+    for (var pi = 0; pi < pathNodes.length; pi++) {
+      pathLeft[pathNodes[pi].getAttribute("data-path") || ""] = pathNodes[pi].scrollLeft;
+    }
     clear(app);
     app.appendChild(renderHero());
     if (!st.noticeDismissed && legacyHasPeriodic(st.legacy)) app.appendChild(renderNotice());
-    app.appendChild(renderCet());
+    /* 六级和作业先不展示。cet、tasks 仍随 studyplan.v2 读写，不清已存记录，方便以后恢复。 */
     app.appendChild(renderCourses());
     app.appendChild(renderResearch());
-    app.appendChild(renderTasks());
     app.appendChild(renderFoot());
     window.scrollTo(0, y);
     if (want) {
@@ -1389,6 +1651,11 @@
           try { again.setSelectionRange(sel, sel); } catch (e3) {}
         }
       }
+    }
+    var restored = app.querySelectorAll(".path-scroll");
+    for (var ri = 0; ri < restored.length; ri++) {
+      var pid = restored[ri].getAttribute("data-path") || "";
+      if (pathLeft[pid]) restored[ri].scrollLeft = pathLeft[pid];
     }
     syncSaveDisabled();
   }
@@ -1553,11 +1820,21 @@
     render();
   }
 
+  function togglePath(subjectId, stepId) {
+    var subject = findPath(subjectId);
+    if (!findStep(subject, stepId)) return;
+    if (!st.paths[subjectId]) st.paths[subjectId] = {};
+    if (st.paths[subjectId][stepId]) delete st.paths[subjectId][stepId];
+    else st.paths[subjectId][stepId] = 1;
+    if (!Object.keys(st.paths[subjectId]).length) delete st.paths[subjectId];
+    save();
+    render();
+  }
+
   function resetWeek() {
-    if (!window.confirm("重置本周打卡？\n本周的专业课和六级勾选会清掉。科研和作业会留下。")) return;
+    if (!window.confirm("重置本周打卡？\n本周的专业课勾选会清掉。科研和复习步骤会留下。")) return;
     WEEK.forEach(function (d) {
       delete st.checks[d.date];
-      delete st.cet[d.date];
     });
     save();
     render();
@@ -1565,8 +1842,12 @@
   }
 
   function resetAll() {
-    if (!window.confirm("清除这台设备上的全部记录？\n专业课、六级、科研和作业都会清掉，无法恢复。")) return;
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    if (!window.confirm("清除这台设备上的全部记录？\n专业课、复习步骤和科研都会清掉，无法恢复。")) return;
+    st.checks = {};
+    st.paths = {};
+    st.research = { last: "", history: [], notes: {}, draft: "" };
+    ui.drafts["research-note"] = "";
+    save();
     window.location.reload();
   }
 
@@ -1591,6 +1872,7 @@
     if (act === "cet") toggleCet(t.getAttribute("data-k"));
     else if (act === "course") toggleCourse(t.getAttribute("data-date"));
     else if (act === "research") toggleResearch();
+    else if (act === "path") togglePath(t.getAttribute("data-subject"), t.getAttribute("data-step"));
     else if (act === "dismiss") { st.noticeDismissed = true; save(); render(); }
     else if (act === "open-add") openAdd(t.getAttribute("data-group"));
     else if (act === "close-form") closeForm();
